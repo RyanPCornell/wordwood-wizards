@@ -26,7 +26,12 @@
     magmoss:   { name: 'Magmoss',   el: 'fire',  desc: 'A sturdy lava turtle with a glowing shell.' },
     zappuff:   { name: 'Zappuff',   el: 'storm', desc: 'A grumpy storm cloud that sparks when it sneezes.' },
     gustowl:   { name: 'Gustowl',   el: 'storm', desc: 'A wise owl that rides the wind.' },
-    voltbat:   { name: 'Voltbat',   el: 'storm', desc: 'A bat with lightning-bolt wings.' }
+    voltbat:   { name: 'Voltbat',   el: 'storm', desc: 'A bat with lightning-bolt wings.' },
+    snapcrab:  { name: 'Snapcrab',  el: 'water', desc: 'A ticklish crab that waves its claws to say hello.' },
+    glimmerjelly: { name: 'Glimmerjelly', el: 'water', desc: 'A glowing jellyfish that lights up the deep sea.' },
+    cumulamb:  { name: 'Cumulamb',  el: 'storm', desc: 'A fluffy cloud lamb. Its wool crackles with tiny sparks.' },
+    cometpup:  { name: 'Cometpup',  el: 'fire',  desc: 'A puppy that zooms across the night sky with a blazing tail.' },
+    moonmoth:  { name: 'Moonmoth',  el: 'leaf',  desc: 'A gentle moth with leafy wings that glow in the moonlight.' }
   };
   const STARTERS = ['sproutle', 'bubbit', 'emberkit', 'zappuff'];
 
@@ -49,7 +54,16 @@
       sky: ['#5b6fb5', '#b8c6f0'], ground: ['#c6d0e6', '#8c9bc4'], path: '#eef2fb', decor: ['pineSnow', 'snowRock', 'cloudPuff', 'pineTree', 'snowman', 'rock'] },
     { id: 'volcano',  name: 'Ember Volcano',     lvl: 16, music: 'volcano', creatures: ['emberkit', 'magmoss', 'wickling'],
       boss: { id: 'magmoss',   name: 'King Cinderback', title: 'Heart of the Volcano' },
-      sky: ['#7a1f3d', '#ff8a5b'], ground: ['#6b3b3b', '#47262f'], path: '#d77a4a', decor: ['lavaRock', 'deadTree', 'lavaPool', 'rock', 'ventSmoke', 'lavaRock'] }
+      sky: ['#7a1f3d', '#ff8a5b'], ground: ['#6b3b3b', '#47262f'], path: '#d77a4a', decor: ['lavaRock', 'deadTree', 'lavaPool', 'rock', 'ventSmoke', 'lavaRock'] },
+    { id: 'coral',    name: 'Coral Kingdom',     lvl: 19, music: 'reef', creatures: ['snapcrab', 'glimmerjelly', 'squibble'],
+      boss: { id: 'snapcrab',  name: 'Admiral Pinch',   title: 'Guardian of the Reef' },
+      sky: ['#1677c9', '#7fe0ff'], ground: ['#f2d08c', '#d9a95f'], path: '#fff0c9', decor: ['seaweed', 'coral', 'shell', 'starfish', 'bubbleCluster', 'seaweed', 'rock'], flat: ['shell', 'starfish', 'bubbleCluster'] },
+    { id: 'clouds',   name: 'Cloudtop Castle',   lvl: 22, music: 'sky', creatures: ['cumulamb', 'gustowl', 'zappuff'],
+      boss: { id: 'cumulamb',  name: 'Princess Nimbus', title: 'Ruler of the Clouds' },
+      sky: ['#ffb3d9', '#e3f3ff'], ground: ['#ffffff', '#dfe4ff'], path: '#ffe9a8', decor: ['cloudTree', 'castleTower', 'rainbow', 'cloudPuff', 'cloudTree'], flat: ['cloudPuff', 'flowers'] },
+    { id: 'summit',   name: 'Starlight Summit',  lvl: 25, music: 'summit', creatures: ['cometpup', 'moonmoth', 'wickling'],
+      boss: { id: 'cometpup',  name: 'The Comet King',  title: 'Keeper of the Stars' }, stars: true,
+      sky: ['#0f0a3d', '#4a2f9e'], ground: ['#4c3f8f', '#2e2566'], path: '#b9a8ff', decor: ['lantern', 'crystalPink', 'moonFlower', 'crystal', 'glowMushroom', 'rock'], flat: ['moonFlower', 'glowMushroom'] }
   ];
 
   const HATS = [

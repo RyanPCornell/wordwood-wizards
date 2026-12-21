@@ -422,6 +422,10 @@ small { font-weight: 500; opacity: .8; }
 
 /* ---------- portrait iPad ---------- */
 @media (orientation: portrait) {
+  #screen-map.active { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+  #screen-map .mapsvg { width: calc((100vh - 100px) * 1.99 + 20px); right: auto; padding: 90px 10px 10px; }
+  #screen-map .ocean { width: calc((100vh - 100px) * 1.99 + 20px); right: auto; }
+  .map-title { position: fixed; }
   .cr-wrap { flex-direction: column; gap: 14px; padding-top: 30px; }
   .cr-preview { width: min(34vh, 52vw); }
   .panel-card { width: min(640px, 94vw); max-height: 58vh; }

@@ -11,7 +11,7 @@
   /* =====================================================================
      WORLD MAP
      ===================================================================== */
-  const NODES = { village: [480, 420], meadow: [235, 470], hollow: [285, 245], bay: [530, 150], caverns: [775, 245], peaks: [805, 455], volcano: [610, 590] };
+  const NODES = { village: [480, 420], meadow: [235, 470], hollow: [285, 245], bay: [530, 150], caverns: [775, 245], peaks: [805, 455], volcano: [610, 590], coral: [1075, 545], clouds: [1110, 175], summit: [1300, 380] };
   const MapScreen = {
     show() {
       const s = Save.s;
@@ -21,8 +21,19 @@
         bay: place('palmTree', 455, 150, .55) + place('umbrella', 600, 140, .5) + place('shell', 580, 180, .7) + place('palmTree', 625, 110, .4),
         caverns: `<path d="M690 260 Q700 180 760 170 Q830 170 850 260 Z" fill="#6b5aa8" stroke="#2a0c5c" stroke-width="3.5"/><path d="M745 262 Q750 222 772 222 Q794 222 798 262 Z" fill="#2a1d5c" stroke="#2a0c5c" stroke-width="3"/>` + place('crystal', 705, 270, .45) + place('crystalPink', 840, 270, .45),
         peaks: `<path d="M735 470 L790 370 L845 470 Z M800 470 L850 390 L895 470 Z" fill="#c6d0e6" stroke="#2a0c5c" stroke-width="3.5" stroke-linejoin="round"/><path d="M772 402 L790 370 L808 402 L798 396 L790 404 L782 396 Z M838 410 L850 390 L862 410 L855 406 L850 412 L845 406 Z" fill="#fff" stroke="#2a0c5c" stroke-width="2.4" stroke-linejoin="round"/>` + place('pineSnow', 745, 500, .4) + place('pineSnow', 880, 500, .35),
-        volcano: `<path d="M540 610 L590 520 Q610 508 630 520 L690 610 Z" fill="#6b3b3b" stroke="#2a0c5c" stroke-width="3.5" stroke-linejoin="round"/><path d="M590 522 Q610 540 630 522 L622 546 Q610 556 598 546 Z" fill="#ff6a2b" stroke="#2a0c5c" stroke-width="2.6"/><circle class="smoke" cx="612" cy="500" r="12" fill="#c9b8c4" opacity=".6"/><circle class="smoke" style="animation-delay:-1.2s" cx="620" cy="488" r="10" fill="#c9b8c4" opacity=".5"/>` + place('lavaRock', 540, 625, .5)
+        volcano: `<path d="M540 610 L590 520 Q610 508 630 520 L690 610 Z" fill="#6b3b3b" stroke="#2a0c5c" stroke-width="3.5" stroke-linejoin="round"/><path d="M590 522 Q610 540 630 522 L622 546 Q610 556 598 546 Z" fill="#ff6a2b" stroke="#2a0c5c" stroke-width="2.6"/><circle class="smoke" cx="612" cy="500" r="12" fill="#c9b8c4" opacity=".6"/><circle class="smoke" style="animation-delay:-1.2s" cx="620" cy="488" r="10" fill="#c9b8c4" opacity=".5"/>` + place('lavaRock', 540, 625, .5),
+        coral: place('seaweed', 1010, 590, .4) + place('coral', 1135, 595, .55) + place('starfish', 1040, 610, .5) + place('bubbleCluster', 1150, 540, .45),
+        clouds: place('castleTower', 1050, 190, .55) + place('rainbow', 1180, 150, .5) + place('cloudTree', 1165, 225, .4),
+        summit: `<path d="M1225 420 L1275 315 Q1290 300 1305 315 L1365 420 Z" fill="#4c3f8f" stroke="#2a0c5c" stroke-width="3.5" stroke-linejoin="round"/><path d="M1262 342 L1275 315 Q1290 300 1305 315 L1318 342 L1306 336 L1296 346 L1286 336 L1276 346 Z" fill="#efe9ff" stroke="#2a0c5c" stroke-width="2.4" stroke-linejoin="round"/>` +
+          place('crystalPink', 1235, 440, .4) + place('lantern', 1355, 445, .35) +
+          [[1240, 290], [1345, 300], [1300, 250], [1380, 360]].map(([x, y], i) => `<circle class="twinkle" style="animation-delay:${-i * .5}s" cx="${x}" cy="${y}" r="4" fill="#fff6a8"/>`).join('')
       };
+      const cloudBits = [[1035, 200, 46], [1090, 178, 58], [1150, 190, 52], [1200, 210, 36], [1110, 225, 44], [1000, 222, 30]];
+      const isles = `<g class="isles">
+          <ellipse cx="1075" cy="585" rx="125" ry="62" fill="#ffe3a3" stroke="#2a0c5c" stroke-width="5"/><ellipse cx="1075" cy="585" rx="78" ry="30" fill="#7fe0ff" stroke="#3fa0d6" stroke-width="3"/>
+          ${cloudBits.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + 3}" fill="#2a0c5c"/>`).join('')}${cloudBits.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r - 2}" fill="#fff"/>`).join('')}
+          <path d="M1200 430 C1190 360 1250 300 1300 300 C1360 300 1400 360 1392 430 C1380 470 1220 475 1200 430 Z" fill="#3a2f7a" stroke="#2a0c5c" stroke-width="5"/>
+          <path d="M1215 428 C1210 380 1250 320 1300 320 C1350 320 1385 370 1378 428 C1365 455 1230 458 1215 428 Z" fill="#4c3f8f"/></g>`;
       const order = ['village', ...Data.ZONES.map(z => z.id)];
       let d = `M${NODES.village[0]} ${NODES.village[1]}`;
       for (let i = 1; i < order.length; i++) {
@@ -42,10 +53,11 @@
       }).join('');
       const cur = NODES[MapScreen.at || 'village'];
       $('#screen-map').innerHTML = `<div class="ocean"><i class="wave w1"></i><i class="wave w2"></i><i class="wave w3"></i><i class="mcloud c1"></i><i class="mcloud c2"></i></div>
-        <svg class="mapsvg" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet">
+        <svg class="mapsvg" viewBox="95 10 1375 690" preserveAspectRatio="xMidYMid meet">
           <defs><radialGradient id="mgr" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#9df07a"/><stop offset="1" stop-color="#4fb846"/></radialGradient></defs>
           <path d="M110 380 C80 240 200 110 350 100 C470 50 650 60 740 120 C880 120 960 250 930 380 C950 520 850 640 700 650 C560 700 370 690 270 630 C150 610 90 500 110 380 Z" fill="#ffe3a3" stroke="#2a0c5c" stroke-width="6"/>
           <path d="M140 380 C115 260 220 140 355 130 C470 85 640 95 725 150 C850 150 920 260 895 380 C910 500 830 605 695 615 C565 660 385 650 290 600 C180 580 125 490 140 380 Z" fill="url(#mgr)" stroke="#3fa04a" stroke-width="3"/>
+          ${isles}
           ${Object.values(zoneArt).join('')}
           <path d="${d}" fill="none" stroke="#fff6dc" stroke-width="9" stroke-dasharray="1 18" stroke-linecap="round"/>
           <g class="node village" transform="translate(${NODES.village[0]} ${NODES.village[1]})">
@@ -58,6 +70,8 @@
       UI.screen('map');
       Sound.Music.play('village');
       $('#screen-map').querySelectorAll('.node').forEach(n => n.addEventListener('click', () => MapScreen.tap(n)));
+      const scroller = $('#screen-map'), mk = scroller.querySelector('.marker');
+      if (scroller.scrollWidth > scroller.clientWidth && mk) { const r = mk.getBoundingClientRect(); scroller.scrollLeft = Math.max(0, r.left + scroller.scrollLeft - scroller.clientWidth / 2); }
     },
     async tap(n) {
       if (n.classList.contains('village')) { Sound.SFX.tap(); return Screens.village(); }
@@ -93,11 +107,13 @@
         <path d="${pathD}" fill="none" stroke="#2a0c5c" stroke-width="150" stroke-linecap="round" stroke-opacity=".9"/>
         <path d="${pathD}" fill="none" stroke="${z.path}" stroke-width="136" stroke-linecap="round"/>
         <path d="${pathD}" fill="none" stroke="#fff" stroke-width="6" stroke-dasharray="2 46" stroke-opacity=".45" stroke-linecap="round"/>`;
+      if (z.stars) for (let i = 0; i < 70; i++) ground += `<circle class="twinkle" style="animation-delay:${(-R() * 3).toFixed(2)}s" cx="${(R() * W).toFixed(0)}" cy="${(R() * 300).toFixed(0)}" r="${(1.5 + R() * 3).toFixed(1)}" fill="#fff6c9"/>`;
+      if (z.stars) ground += `<circle cx="1900" cy="120" r="60" fill="#fff6c9" stroke="#2a0c5c" stroke-width="5"/><circle cx="1925" cy="105" r="52" fill="${z.sky[0]}"/>`;
       // a back row of scenery behind the walkable area
       const tall = z.decor.filter(n => Art.box(n)[1] >= 100);
       for (let x = 20; x < W; x += 130 + R() * 90) { const n = tall[Math.floor(R() * tall.length)] || z.decor[0]; ground += place(n, x, 420 + R() * 40, 1 + R() * .5); }
       // flat details on the ground
-      const flat = ['grass', 'flowers'].concat(z.decor.filter(n => Art.box(n)[1] < 70));
+      const flat = z.flat || ['grass', 'flowers'].concat(z.decor.filter(n => Art.box(n)[1] < 70));
       for (let i = 0; i < 46; i++) ground += place(flat[Math.floor(R() * flat.length)], 60 + R() * (W - 120), TOP + 40 + R() * (BOT - TOP - 30), .7 + R() * .4);
 
       // standing scenery (depth-sorted sprites)

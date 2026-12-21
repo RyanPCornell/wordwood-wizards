@@ -21,7 +21,7 @@ Plain HTML/CSS/JavaScript, no build step and no accounts. It runs from GitHub Pa
    - **Perfect spelling** (every word right) raises a shield that blocks half the next hit, and your pet does a double-power move.
    - Missed words show the correct spelling, are read out letter by letter, and come back more often later.
 4. **Befriend Wordlings.** After beating a new creature, spell 3 words (get at least 2 right) to make it a pet. Choose your battle buddy in the Pet Den.
-5. **Beat the bosses.** Win 4 battles in a land to open the boss gate. Defeat the boss to unlock the next land: Lollipop Meadow → Mushroom Hollow → Bubblewater Bay → Crystal Caverns → Thunder Peaks → Ember Volcano.
+5. **Beat the bosses.** Win 4 battles in a land to open the boss gate. Defeat the boss to unlock the next land: Lollipop Meadow → Mushroom Hollow → Bubblewater Bay → Crystal Caverns → Thunder Peaks → Ember Volcano, then across the sea to the Starlight Isles: Coral Kingdom → Cloudtop Castle → Starlight Summit. There are 17 Wordlings to befriend and 9 bosses to beat.
 6. **Wordwood Village** (the middle of the map) has a healing fountain, a shop (hats, robes, stronger wands, potions), the Wardrobe, the Pet Den, the Spellbook and Settings.
 
 ## Spellbook and settings

@@ -182,7 +182,12 @@
     magmoss: { m: '#5a4a5e', b: '#ffb26b', a: '#ff6a2b', s: '#9c8a7a' },
     zappuff: { m: '#9a8fd0', b: '#c9c2f0', a: '#fff27a' },
     gustowl: { m: '#7f9fd6', b: '#e3ecff', a: '#ffd166' },
-    voltbat: { m: '#6a4fc9', b: '#b9a8ff', a: '#fff27a' }
+    voltbat: { m: '#6a4fc9', b: '#b9a8ff', a: '#fff27a' },
+    snapcrab: { m: '#ff6b5b', b: '#ffd0c4', a: '#ffd93b' },
+    glimmerjelly: { m: '#ff9ee6', b: '#ffe0f7', a: '#9ff0ff' },
+    cumulamb: { m: '#f4f6ff', b: '#c9d4f0', a: '#fff27a', f: '#b9c3ea' },
+    cometpup: { m: '#ffd166', b: '#fff6e0', a: '#c98a4a', d: '#9ff0ff' },
+    moonmoth: { m: '#7cd9a8', b: '#fff3d0', a: '#ffe979', d: '#3fae7a' }
   };
   // boss color schemes, keyed by boss name
   const BOSS_PAL = {
@@ -191,12 +196,16 @@
     'Captain Inkwell': { m: '#3b4c8f', b: '#9fb0ff', a: '#ff4d6d' },
     'Duchess Glimmer': { m: '#c94fbf', b: '#ffc2f0', a: '#9ff0ff' },
     'Old Stormbeak': { m: '#4a5a8a', b: '#c9d4f0', a: '#fff27a' },
-    'King Cinderback': { m: '#2e2230', b: '#ffcc4d', a: '#ff3b1c', s: '#6e5a5a' }
+    'King Cinderback': { m: '#2e2230', b: '#ffcc4d', a: '#ff3b1c', s: '#6e5a5a' },
+    'Admiral Pinch': { m: '#c2344f', b: '#ffb3a0', a: '#ffd93b' },
+    'Princess Nimbus': { m: '#ffe0f5', b: '#ffc2e4', a: '#9ff0ff', f: '#d9a6ff' },
+    'The Comet King': { m: '#7b6bff', b: '#d9d1ff', a: '#3b2f8f', d: '#fff27a' }
   };
-  const BOSS_ACC = { 'Queen Clover': 'crown', 'Baron Bramble': 'tophat', 'Captain Inkwell': 'pirate', 'Duchess Glimmer': 'tiara', 'Old Stormbeak': 'crown', 'King Cinderback': 'flamecrown' };
+  const BOSS_ACC = { 'Queen Clover': 'crown', 'Baron Bramble': 'tophat', 'Captain Inkwell': 'pirate', 'Duchess Glimmer': 'tiara', 'Old Stormbeak': 'crown', 'King Cinderback': 'flamecrown', 'Admiral Pinch': 'pirate', 'Princess Nimbus': 'tiara', 'The Comet King': 'crown' };
   // where a hat sits on each creature: x, y (bottom of hat), scale
   const HEAD = { sproutle: [50, 40, .8], mossbun: [50, 32, .85], thornhog: [44, 30, .9], bubbit: [50, 16, .8], squibble: [50, 14, .85], puddlepup: [52, 36, .85],
-    emberkit: [46, 32, .8], wickling: [50, 46, .8], magmoss: [22, 54, .7], zappuff: [50, 22, .9], gustowl: [50, 24, .9], voltbat: [50, 40, .8] };
+    emberkit: [46, 32, .8], wickling: [50, 46, .8], magmoss: [22, 54, .7], zappuff: [50, 22, .9], gustowl: [50, 24, .9], voltbat: [50, 40, .8],
+    snapcrab: [50, 20, .8], glimmerjelly: [50, 22, .85], cumulamb: [50, 24, .8], cometpup: [46, 30, .8], moonmoth: [50, 24, .7] };
 
   const C = {
     sproutle: p => `<ellipse cx="37" cy="93" rx="9" ry="5" fill="${D(p.m, .15)}"/><ellipse cx="63" cy="93" rx="9" ry="5" fill="${D(p.m, .15)}"/>` +
@@ -290,7 +299,45 @@
       `<path d="M36 46 L30 18 L48 38 Z" fill="${rg(p.m)}"/><path d="M64 46 L70 18 L52 38 Z" fill="${rg(p.m)}"/><path d="M36 38 L34 26 L42 35 Z M64 38 L66 26 L58 35 Z" fill="#ff9ec7" stroke="none"/>` +
       `<circle cx="50" cy="60" r="21" fill="${rg(p.m)}"/><ellipse cx="50" cy="68" rx="11" ry="9" fill="${p.b}" stroke="none"/>` +
       eye(42, 57, 4.6) + eye(58, 57, 4.6) + `<path d="M45 67 q5 4 10 0" fill="none" stroke-width="2.6"/><path d="M46 68 l1.5 4 l1.5 -3.5 M54 68 l-1.5 4 l-1.5 -3.5" fill="#fff" stroke-width="1.6"/>` +
-      cheek(36, 65, 4) + cheek(64, 65, 4) + `<path d="M43 82 l-2 7 M57 82 l2 7" stroke-width="3.4"/>` + shine('M35 53 q3 -8 10 -10')
+      cheek(36, 65, 4) + cheek(64, 65, 4) + `<path d="M43 82 l-2 7 M57 82 l2 7" stroke-width="3.4"/>` + shine('M35 53 q3 -8 10 -10'),
+
+    snapcrab: p => ['M30 76 q-14 4 -20 14', 'M32 82 q-10 6 -14 14', 'M70 76 q14 4 20 14', 'M68 82 q10 6 14 14'].map(d => ol(d, D(p.m, .1), 5)).join('') +
+      ol('M30 64 Q18 58 18 48', p.m, 7) + ol('M70 64 Q82 58 82 48', p.m, 7) +
+      `<path d="M18 52 C4 50 2 30 13 23 L20 34 L26 25 C35 33 31 52 18 52 Z" fill="${rg(p.m)}"/><path d="M82 52 C96 50 98 30 87 23 L80 34 L74 25 C65 33 69 52 82 52 Z" fill="${rg(p.m)}"/>` +
+      `<path d="M42 52 L40 34 M58 52 L60 34" stroke-width="3.5"/><circle cx="40" cy="31" r="8" fill="#fff"/><circle cx="60" cy="31" r="8" fill="#fff"/>` + eye(41, 32, 4.4) + eye(59, 32, 4.4) +
+      `<ellipse cx="50" cy="68" rx="31" ry="21" fill="${rg(p.m)}"/><ellipse cx="50" cy="74" rx="18" ry="10" fill="${p.b}" stroke="none" opacity=".8"/>` +
+      smile(50, 66, 6) + cheek(34, 66) + cheek(66, 66) + `<circle cx="40" cy="58" r="2.4" fill="${p.a}" stroke="none"/><circle cx="62" cy="56" r="3" fill="${p.a}" stroke="none"/>` + shine('M28 60 q4 -8 12 -10'),
+
+    glimmerjelly: p => `<circle cx="50" cy="42" r="40" fill="${glow(p.a, .45)}" stroke="none"/>` +
+      ['M28 56 Q22 70 30 80 Q36 90 28 98', 'M40 58 Q46 72 38 84 Q34 92 40 98', 'M60 58 Q54 72 62 84 Q66 92 60 98', 'M72 56 Q78 70 70 80 Q64 90 72 98'].map((d, i) => ol(d, i % 2 ? p.a : p.m, 5)).join('') +
+      `<path d="M16 56 C16 14 84 14 84 56 Q76 63 67 56 Q58 63 50 56 Q42 63 33 56 Q24 63 16 56 Z" fill="${rg(p.m, .4, .25)}"/>` +
+      `<path d="M26 50 C26 26 74 26 74 50" fill="none" stroke="${p.b}" stroke-width="4" opacity=".6"/>` +
+      `<circle cx="34" cy="26" r="3.4" fill="#fff" stroke="none" opacity=".8"/><circle cx="66" cy="30" r="2.6" fill="#fff" stroke="none" opacity=".8"/>` +
+      eye(40, 40, 4.6) + eye(60, 40, 4.6) + smile(50, 48, 4) + cheek(31, 47, 4) + cheek(69, 47, 4) + shine('M24 40 q2 -14 14 -20'),
+
+    cumulamb: p => `<rect x="36" y="78" width="10" height="16" rx="4" fill="${D(p.f, .35)}"/><rect x="55" y="78" width="10" height="16" rx="4" fill="${D(p.f, .35)}"/>` +
+      blob([[50, 60, 26], [27, 62, 16], [73, 62, 16], [35, 42, 15], [65, 42, 15], [50, 34, 16], [36, 76, 14], [64, 76, 14]], rg(p.m, .4, .25)) +
+      `<ellipse cx="28" cy="52" rx="11" ry="5" transform="rotate(-20 28 52)" fill="${rg(p.f)}"/><ellipse cx="72" cy="52" rx="11" ry="5" transform="rotate(20 72 52)" fill="${rg(p.f)}"/>` +
+      `<ellipse cx="50" cy="58" rx="15" ry="17" fill="${rg(p.f)}"/>` + eye(44, 55, 3.8) + eye(56, 55, 3.8) +
+      `<path d="M46 66 q2 2 4 0 q2 2 4 0" fill="none" stroke-width="2.4"/>` + cheek(40, 63, 3.6) + cheek(60, 63, 3.6) +
+      `<path d="M48 14 L42 26 L49 25 L45 34 L56 21 L49 22 L53 14 Z" fill="${rg(p.a)}" stroke-width="2.6"/>` + shine('M30 40 q4 -8 12 -10'),
+
+    cometpup: p => `<path d="M60 80 Q92 74 99 38 Q86 54 76 54 Q88 44 86 26 Q76 48 62 62 Z" fill="${stops(['#fff27a', '#ff9f1c', '#ff4d6d'])}"/>` +
+      `<path d="${starPath(92, 30, 7, 3)}" fill="#fff27a" stroke-width="2.4"/>` +
+      `<ellipse cx="46" cy="80" rx="20" ry="14" fill="${rg(p.m)}"/><ellipse cx="46" cy="84" rx="10" ry="8" fill="${p.b}" stroke="none"/>` +
+      `<ellipse cx="24" cy="52" rx="9" ry="16" transform="rotate(20 24 52)" fill="${rg(p.a)}"/><ellipse cx="68" cy="52" rx="9" ry="16" transform="rotate(-20 68 52)" fill="${rg(p.a)}"/>` +
+      `<circle cx="46" cy="50" r="22" fill="${rg(p.m)}"/><ellipse cx="46" cy="61" rx="11" ry="8" fill="${p.b}"/>` +
+      `<ellipse cx="46" cy="57" rx="4" ry="3" fill="${INK}"/><path d="M42 63 q4 3 8 0" fill="none" stroke-width="2.4"/>` + eye(38, 47, 4.4) + eye(54, 47, 4.4) +
+      `<path d="${starPath(46, 35, 6, 2.6)}" fill="${p.d}" stroke-width="2.2"/>` + cheek(31, 56) + cheek(61, 56) +
+      `<ellipse cx="38" cy="94" rx="6" ry="3.8" fill="${D(p.m, .2)}"/><ellipse cx="54" cy="94" rx="6" ry="3.8" fill="${D(p.m, .2)}"/>` + shine('M30 42 q3 -8 10 -10'),
+
+    moonmoth: p => `<path d="M46 50 C26 20 2 22 6 46 C8 62 30 62 46 56 Z" fill="${rg(p.m)}"/><path d="M54 50 C74 20 98 22 94 46 C92 62 70 62 54 56 Z" fill="${rg(p.m)}"/>` +
+      `<path d="M46 60 C30 62 16 76 26 86 C36 92 46 78 48 66 Z" fill="${rg(p.d)}"/><path d="M54 60 C70 62 84 76 74 86 C64 92 54 78 52 66 Z" fill="${rg(p.d)}"/>` +
+      `<circle cx="24" cy="42" r="7" fill="${p.a}" stroke-width="2.6"/><circle cx="76" cy="42" r="7" fill="${p.a}" stroke-width="2.6"/><path d="M22 38 a5 5 0 1 0 5 7 a4 4 0 1 1 -5 -7z" fill="#fff" stroke="none"/><path d="M74 38 a5 5 0 1 0 5 7 a4 4 0 1 1 -5 -7z" fill="#fff" stroke="none"/>` +
+      `<path d="M14 34 q10 -6 22 4 M86 34 q-10 -6 -22 4" fill="none" stroke="#fff" stroke-width="2.4" opacity=".6"/>` +
+      `<ellipse cx="50" cy="64" rx="11" ry="22" fill="${rg(p.b)}"/><path d="M42 60 h16 M41 68 h18 M43 76 h14" stroke="${D(p.b, .25)}" stroke-width="2.2"/>` +
+      `<path d="M46 26 Q40 10 30 8 M54 26 Q60 10 70 8" fill="none" stroke-width="2.8"/><path d="M30 8 q-6 -2 -6 6 q6 0 6 -6z M70 8 q6 -2 6 6 q-6 0 -6 -6z" fill="${p.m}" stroke-width="2"/>` +
+      `<circle cx="50" cy="36" r="13" fill="${rg(p.b)}"/>` + eye(45, 36, 3.6) + eye(55, 36, 3.6) + cheek(41, 42, 3) + cheek(59, 42, 3) + smile(50, 42, 3)
   };
 
   // boss accessories, drawn around (0,0) = middle of the hat's bottom edge, about 40 wide
@@ -404,6 +451,23 @@
       `<circle class="bubble" cx="54" cy="28" r="4" fill="#ffd166" stroke-width="2"/><circle class="bubble" style="animation-delay:-.8s" cx="94" cy="32" r="3" fill="#ffd166" stroke-width="2"/>`],
     ventSmoke: ['0 0 90 120', () => `<circle class="smoke" cx="45" cy="50" r="14" fill="#c9b8c4" stroke="none" opacity=".6"/><circle class="smoke" style="animation-delay:-1s" cx="52" cy="40" r="12" fill="#c9b8c4" stroke="none" opacity=".5"/>` +
       `<path d="M10 118 Q20 70 34 66 h22 Q70 70 80 118 Z" fill="${rg('#5a4048', .4, .2)}"/><ellipse cx="45" cy="68" rx="12" ry="4" fill="#ff6a2b" stroke-width="2.6"/>`],
+    seaweed: ['0 0 70 150', () => ol('M22 150 Q8 122 22 98 Q36 72 20 46 Q10 26 22 6', '#2fbf71', 8) + ol('M44 150 Q58 126 44 102 Q32 80 48 58 Q58 40 48 22', '#5fd88a', 7) + ol('M56 150 Q66 134 58 118', '#2fbf71', 6)],
+    bubbleCluster: ['0 0 60 80', () => [[30, 64, 12], [18, 38, 8], [40, 30, 10], [26, 12, 6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${glow('#dff7ff', .5)}" stroke="#8fd3ff" stroke-width="3"/>` + shine(`M${x - r * .5} ${y - r * .2} q${r * .2} ${-r * .5} ${r * .6} ${-r * .6}`, 2.4, .9)).join('')],
+    cloudTree: ['0 0 120 160', () => `<path d="M54 158 Q56 122 50 96 h20 Q64 122 66 158 Z" fill="${lg('#e8dcff', 1, 0)}"/>` +
+      blob([[60, 58, 36], [32, 72, 22], [88, 72, 22], [44, 36, 22], [78, 36, 22]], rg('#ffffff', .4, .2)) +
+      `<circle cx="40" cy="60" r="10" fill="#ffd6ec" stroke="none" opacity=".7"/><circle cx="80" cy="50" r="9" fill="#d9f2ff" stroke="none" opacity=".8"/>` +
+      `<path d="${starPath(62, 70, 7, 3)}" fill="#ffd93b" stroke-width="2.2"/><path d="${starPath(36, 46, 5, 2.2)}" fill="#ffd93b" stroke-width="2"/>`],
+    rainbow: ['0 0 170 100', () => ['#ff4d6d', '#ff9f1c', '#ffd93b', '#4cd98a', '#2f9bff', '#8b5cff'].map((c, i) => { const r = 72 - i * 8; return `<path d="M${85 - r} 92 A${r} ${r} 0 0 1 ${85 + r} 92" fill="none" stroke="${c}" stroke-width="8.5"/>`; }).join('') +
+      `<path d="M13 92 A72 72 0 0 1 157 92 M37 92 A48 48 0 0 1 133 92" fill="none" stroke-width="3.5"/>` + blob([[16, 88, 14], [32, 92, 11], [4, 94, 8]], '#fff') + blob([[154, 88, 14], [138, 92, 11], [166, 94, 8]], '#fff')],
+    castleTower: ['0 0 100 180', () => blob([[30, 166, 16], [70, 166, 16], [50, 170, 14]], '#fff') +
+      `<path d="M26 162 V70 h48 v92 z" fill="${lg('#fff0fa', 1, 0)}"/><path d="M26 70 v-10 h8 v6 h8 v-6 h8 v6 h8 v-6 h8 v6 h8 v-6 h0 v10 z" fill="#fff0fa"/>` +
+      `<path d="M20 70 L50 8 L80 70 Z" fill="${lg('#ff7eb6')}"/><path d="M50 8 V-6 l14 4 l-14 4" fill="#ffd93b" stroke-width="2.6"/>` +
+      `<rect x="42" y="88" width="16" height="22" rx="8" fill="${lg('#9fe0ff')}"/><path d="M42 162 v-26 q8 -12 16 0 v26 z" fill="${lg('#c98a4a')}"/>` + `<path d="${starPath(50, 44, 7, 3)}" fill="#fff" stroke-width="2.2"/>`],
+    lantern: ['0 0 60 150', () => `<circle cx="30" cy="34" r="30" fill="${glow('#fff27a', .55)}" stroke="none"/><rect x="26" y="50" width="8" height="100" fill="${lg('#3b2f52', 1, 0)}"/>` +
+      `<path d="M16 22 h28 l-4 30 h-20 z" fill="${rg('#fff27a')}"/><path d="M12 22 h36 l-8 -10 h-20 z" fill="${lg('#3b2f52')}"/><path d="M18 140 h24 v10 h-24 z" fill="${lg('#3b2f52')}"/>` + shine('M22 28 v18', 2.6, .9)],
+    moonFlower: ['0 0 70 80', () => `<ellipse cx="35" cy="30" rx="34" ry="30" fill="${glow('#c9b8ff', .5)}" stroke="none"/><path d="M35 80 V40" stroke="#3fae7a" stroke-width="4"/><path d="M35 62 q-14 -8 -18 2 q10 6 18 -2z" fill="#4cd98a" stroke-width="2.4"/>` +
+      [0, 60, 120, 180, 240, 300].map(a => `<ellipse cx="${(35 + Math.cos(a * Math.PI / 180) * 11).toFixed(1)}" cy="${(30 + Math.sin(a * Math.PI / 180) * 11).toFixed(1)}" rx="9" ry="6" transform="rotate(${a} ${(35 + Math.cos(a * Math.PI / 180) * 11).toFixed(1)} ${(30 + Math.sin(a * Math.PI / 180) * 11).toFixed(1)})" fill="${rg('#efe9ff')}" stroke-width="2.4"/>`).join('') +
+      `<circle cx="35" cy="30" r="6" fill="#fff27a" stroke-width="2.4"/>`],
     chest: ['0 0 80 70', () => `<path d="M8 34 h64 v30 q0 4 -4 4 h-56 q-4 0 -4 -4 z" fill="${lg('#b9774a')}"/><path d="M8 34 Q8 10 40 10 Q72 10 72 34 Z" fill="${lg('#c98a4a')}"/>` +
       `<path d="M8 34 h64 M24 12 V68 M56 12 V68" stroke="#ffd93b" stroke-width="5"/><path d="M8 34 h64" stroke-width="3.5"/><rect x="33" y="28" width="14" height="16" rx="3" fill="${lg('#ffd93b')}"/>`],
     chestOpen: ['0 0 80 70', () => `<path d="M10 30 Q10 2 40 2 Q70 2 70 30 Z" transform="translate(0 -8) rotate(-12 10 30)" fill="${lg('#c98a4a')}"/><ellipse cx="40" cy="34" rx="30" ry="10" fill="${glow('#fff27a', .9)}" stroke="none"/>` +
