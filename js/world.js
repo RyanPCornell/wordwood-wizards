@@ -49,7 +49,8 @@
           ${Art.creature(locked ? z.creatures[0] : z.creatures[0]).replace('<svg ', '<svg x="-30" y="-32" width="60" height="60" ')}
           ${locked ? A('lock').replace('<svg ', '<svg x="8" y="6" width="34" height="34" ') : ''}
           ${zs.boss ? A('crown').replace('<svg ', '<svg x="-20" y="-70" width="40" height="40" ') : ''}
-          <text y="62" class="nlabel">${esc(z.name)}</text><text y="82" class="nlv">Lv ${z.lvl}–${z.lvl + 3}</text></g>`;
+          <text y="62" class="nlabel">${esc(z.name)}</text><text y="82" class="nlv">Lv ${z.lvl}–${z.lvl + 3}</text>
+          ${locked ? '' : `<g class="nstars" transform="translate(0 -52)">${landStars(zs).map((on, k) => `<path transform="translate(${(k - 1) * 20} ${k === 1 ? -5 : 0})" d="${Art.starPath(0, 0, 10, 4.4)}" fill="${on ? '#ffd93b' : '#6b5f8f'}" stroke="#2a0c5c" stroke-width="3" stroke-linejoin="round"/>`).join('')}</g>`}</g>`;
       }).join('');
       const cur = NODES[MapScreen.at || 'village'];
       $('#screen-map').innerHTML = `<div class="ocean"><i class="wave w1"></i><i class="wave w2"></i><i class="wave w3"></i><i class="mcloud c1"></i><i class="mcloud c2"></i></div>
@@ -66,7 +67,7 @@
           ${nodes}
           <g class="marker" transform="translate(${cur[0]} ${cur[1] - 44})"><g class="bob">${Art.wizard(s.look, 'happy').replace('<svg ', '<svg x="-26" y="-66" width="52" height="68" ')}</g></g>
         </svg>
-        <div class="map-title">${A('map')} Wordwood Island</div>`;
+        <div class="map-title">${A('map')} Wordwood Island <span class="mstars">${A('star')} ${Data.ZONES.reduce((n, z) => n + landStars(s.zones[z.id] || {}).filter(Boolean).length, 0)} / ${Data.ZONES.length * 3}</span></div>`;
       UI.screen('map');
       Sound.Music.play('village');
       $('#screen-map').querySelectorAll('.node').forEach(n => n.addEventListener('click', () => MapScreen.tap(n)));
@@ -88,6 +89,9 @@
     }
   };
 
+  // 3 stars per land: win 4 battles, find both treasure chests, beat the boss
+  function landStars(zs) { return [(zs.wins || 0) >= 4 || !!zs.boss, ((zs.found || []).length + 0 >= 2) || (zs.chests || []).length >= 2, !!zs.boss]; }
+
   /* =====================================================================
      ZONES (walk around, find creatures, chests and the boss gate)
      ===================================================================== */
@@ -98,6 +102,8 @@
   const Zone = {
     enter(idx, from) {
       const z = Data.ZONES[idx], R = seeded(idx * 977 + 13), zs = Save.zone(z.id);
+      zs.found = Array.from(new Set([...(zs.found || []), ...zs.chests]));
+      if (zs.chestDay !== Progress.today()) { zs.chestDay = Progress.today(); zs.chests = []; Save.save(); } // treasure chests refill every day
       const pathD = 'M0 860 C300 800 520 940 820 860 S1320 690 1620 790 S2060 860 2240 760';
       let ground = `<defs><linearGradient id="zsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${z.sky[0]}"/><stop offset="1" stop-color="${z.sky[1]}"/></linearGradient>
           <linearGradient id="zgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${z.ground[0]}"/><stop offset="1" stop-color="${z.ground[1]}"/></linearGradient></defs>
@@ -134,7 +140,7 @@
       $('#screen-zone').innerHTML = `<div class="viewport"><div class="world" style="width:${W}px;height:${H}px">
           <svg class="ground" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${ground}</svg>${sprites}
           <div class="sprite player"><div class="shadow"></div><div class="body">${Art.wizard(Save.s.look)}</div></div>
-          ${Save.pet() ? `<div class="sprite follower"><div class="shadow"></div><div class="body">${Art.creature(Save.pet().id)}</div></div>` : ''}
+          ${Save.pet() ? `<div class="sprite follower"><div class="shadow"></div><div class="body">${Save.petArt(Save.pet())}</div></div>` : ''}
           <div class="tapmark"></div></div></div>
         <div class="zone-banner"><b>${esc(z.name)}</b><span>Tap to walk. Bump into creatures to battle!</span></div>
         <button class="btn zone-exit">${A('map')} Map</button>`;
@@ -263,6 +269,9 @@
   }
   function openChest(c, i) {
     Z.zs.chests.push(i);
+    Z.zs.found = Array.from(new Set([...(Z.zs.found || []), i]));
+    Save.s.stats.chests++;
+    Progress.Quests.track('chest', 1); Progress.Badges.check();
     const gold = 15 + Z.idx * 12;
     Save.s.gold += gold;
     if (Math.random() < .5) Save.s.potions.small++;

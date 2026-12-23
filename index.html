@@ -6,10 +6,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Wordwood">
+  <meta name="apple-mobile-web-app-title" content="Wordwood 2">
   <meta name="theme-color" content="#2a0c5c">
   <meta name="description" content="A magical spelling adventure: explore Wordwood Island and cast spells by spelling words from the spelling bee list.">
-  <title>Wordwood Wizards</title>
+  <title>Wordwood Wizards 2</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -40,8 +40,9 @@
       </div>
       <div class="hud-right">
         <div class="hud-gold"><i data-a="coin"></i><b id="hud-gold">0</b></div>
+        <button class="hud-btn" data-open="quests" aria-label="Daily quests"><i data-a="scroll"></i><span id="hud-quest-dot" class="dot"></span></button>
         <button class="hud-btn" data-open="pets" aria-label="Pet Den"><span id="hud-pet"></span></button>
-        <button class="hud-btn" data-open="wardrobe" aria-label="Wardrobe"><i data-a="shirt"></i></button>
+        <button class="hud-btn" data-open="trophies" aria-label="Trophy Room"><i data-a="medal"></i></button>
         <button class="hud-btn" data-open="spellbook" aria-label="Spellbook"><i data-a="book"></i></button>
         <button class="hud-btn" data-open="settings" aria-label="Settings"><i data-a="gear"></i></button>
       </div>
@@ -61,6 +62,7 @@
   <script src="js/save.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/progress.js"></script>
   <script src="js/spell.js"></script>
   <script src="js/battle.js"></script>
   <script src="js/world.js"></script>

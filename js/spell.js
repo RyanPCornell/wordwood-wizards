@@ -9,11 +9,12 @@
       const ov = $('#spell');
       ov.innerHTML = `<div class="spell-card ${opts.el ? 'el-' + opts.el : ''}">
         <div class="sp-head">${opts.icon ? `<span class="sp-icon">${A(opts.icon)}</span>` : ''}<div class="sp-title">${esc(opts.title || 'Spell it!')}</div>
-          <div class="sp-pips">${words.map(() => '<i></i>').join('')}</div></div>
+          <div class="sp-combo ${Progress.Combo.value ? 'on' : ''}">${A('fire')}<b>${Progress.Combo.value}</b><small>combo</small></div>
+          ${opts.endless ? `<div class="sp-hearts">${('<i class="hrt">' + A('heart') + '</i>').repeat(opts.hearts)}</div>` : `<div class="sp-pips">${words.map(() => '<i></i>').join('')}</div>`}</div>
         <div class="sp-prompt">
           <button class="sp-say" aria-label="Hear the word">${A('speaker')}</button>
           <div class="sp-tools"><button class="chip" data-t="again">Hear it again</button><button class="chip" data-t="slow">Slowly</button>
-            <button class="chip peek" data-t="peek">${A('eye')} Peek</button><span class="chip pos"></span></div>
+            ${opts.endless ? '' : `<button class="chip peek" data-t="peek">${A('eye')} Peek</button>`}<span class="chip pos"></span></div>
         </div>
         <div class="sp-slots"></div>
         <div class="sp-msg"></div>
@@ -22,12 +23,35 @@
       ov.classList.add('show');
       Sound.Music.duck(true);
       const results = [];
+      const onCombo = e => updateCombo(e.detail);
+      document.addEventListener('combo', onCombo);
+      if (opts.endless) {
+        // Spelling Arena: keep going until the hearts run out
+        let hearts = opts.hearts, score = 0;
+        while (hearts > 0) {
+          const o = opts.next(score);
+          const r = await doWord(o, score, 0, opts);
+          results.push(r);
+          if (r.ok) score++;
+          else { hearts--; const hs = ov.querySelectorAll('.sp-hearts .hrt'); if (hs[hearts]) hs[hearts].classList.add('lost'); }
+        }
+        document.removeEventListener('combo', onCombo);
+        const card = ov.querySelector('.spell-card');
+        const best = score > (Save.s.arena.best || 0);
+        card.insertAdjacentHTML('beforeend', `<div class="sp-sum ${best ? 'perfect' : ''}"><div>${score} word${score === 1 ? '' : 's'}!</div><small>${best ? 'New best score!' : 'Out of hearts'}</small></div>`);
+        if (best) { Sound.SFX.perfect(); UI.confetti(60); } else Sound.SFX.win();
+        await wait(1600);
+        ov.classList.remove('show'); Sound.Music.duck(false); st = null;
+        await wait(250);
+        return resolve({ results, score, best });
+      }
       for (let i = 0; i < words.length; i++) {
         const r = await doWord(words[i], i, words.length, opts);
         results.push(r);
         const pip = ov.querySelectorAll('.sp-pips i')[i];
         pip.className = r.ok ? (r.peeked ? 'half' : 'ok') : 'bad';
       }
+      document.removeEventListener('combo', onCombo);
       // summary
       const score = results.reduce((s, r) => s + (r.ok ? (r.peeked ? .5 : 1) : 0), 0);
       const all = results.every(r => r.ok && !r.peeked);
@@ -48,7 +72,7 @@
     return new Promise(res => {
       const ov = $('#spell');
       const slotsEl = ov.querySelector('.sp-slots'), msg = ov.querySelector('.sp-msg'), input = ov.querySelector('.sp-input');
-      ov.querySelector('.sp-title').innerHTML = `${esc(opts.title || 'Spell it!')} <small>word ${idx + 1} of ${total}</small>`;
+      ov.querySelector('.sp-title').innerHTML = `${esc(opts.title || 'Spell it!')} <small>${opts.endless ? `score ${idx}` : `word ${idx + 1} of ${total}`}</small>`;
       ov.querySelector('.pos').textContent = Save.POS[o.p] || 'word';
       ov.querySelector('.pos').style.display = o.p ? '' : 'none';
       msg.textContent = ''; msg.className = 'sp-msg';
@@ -61,7 +85,7 @@
         else slotsEl.appendChild(h(`<span class="fixed ${ch === ' ' ? 'gap' : ''}">${ch === ' ' ? '' : esc(ch)}</span>`));
       });
       slotsEl.style.setProperty('--n', Math.max(chars.length, 6));
-      const peekBtn = ov.querySelector('.peek'); peekBtn.disabled = false;
+      const peekBtn = ov.querySelector('.peek'); if (peekBtn) peekBtn.disabled = false;
       st = { o, slots, peeked: false, done: false, typed: () => slots.map(s => s.got).join('') };
 
       const say = (rate) => Sound.Speech.say(o.w, rate ? { rate } : {});
@@ -104,6 +128,8 @@
         st.done = true;
         const ok = Save.check(o, st.typed());
         Save.record(o.w, ok);
+        if (ok) Progress.Quests.track('spell', 1);
+        Progress.Combo.word(ok && !st.peeked);
         if (ok) {
           slots.forEach((s, i) => setTimeout(() => s.el.classList.add('ok'), i * 40));
           Sound.SFX.correct();
@@ -164,6 +190,14 @@
         }
       }, idx === 0 ? 450 : 200);
     });
+  }
+  function updateCombo(n) {
+    const c = $('#spell .sp-combo'); if (!c) return;
+    const was = +c.querySelector('b').textContent;
+    c.querySelector('b').textContent = n;
+    c.classList.toggle('on', n > 0); c.classList.toggle('hot', n >= 5);
+    if (n > was) c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 350 });
+    else if (was > 0 && n === 0) { c.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 300 }); }
   }
   const UI_PRAISE = ['Spelled it!', 'Magical!', 'Brilliant!', 'Spot on!', 'Wonderful!', 'Super speller!', 'Nailed it!'];
   function pulse(el) { el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: 300 }); }

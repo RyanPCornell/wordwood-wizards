@@ -1,4 +1,17 @@
-# Wordwood Wizards
+# Wordwood Wizards 2
+
+**Wordwood Wizards 2** is the upgraded version of Wordwood Wizards. It lives at the same web address, so players who open the game get version 2 automatically, and **their progress carries over**: the first time it runs, it copies the original game's save (level, gold, gear, pets, lands, words practiced) into its own save slot. The original save is left untouched as a backup. Returning players see a "Welcome back" screen showing what came with them, plus a welcome gift of 100 gold and a Golden Potion.
+
+### New in Wordwood Wizards 2
+- **Combo streaks:** each word spelled right in a row (without peeking) builds your combo, up to ×1.6 spell power at 10 in a row. A miss resets it.
+- **Pets level up and evolve:** your battle buddy earns XP every time you win, gets stronger each level, and evolves into its **Super** form at level 5 and **Mega** form (with a crown) at level 10.
+- **Daily quests:** three new quests every day (spell words, win battles, perfect spells, combos, chests, the Arena…) with gold and XP rewards, plus a daily bonus chest for finishing all three.
+- **Trophy Room:** 23 badges to earn. Badges you'd already earned in the original game are awarded right away.
+- **Spelling Arena** (in the village): spell as many words as you can before losing 3 hearts. Words get harder as your score climbs; earn gold and beat your best score.
+- **Map stars:** every land has 3 stars to earn (win 4 battles, find both chests, beat the boss).
+- **Daily chests:** treasure chests in every land refill each day.
+- New title screen, logo and home-screen icon.
+
 
 A magical spelling adventure for iPad (and any web browser). Explore Wordwood Island, battle and befriend creatures called Wordlings, and cast spells by **spelling words** from the *2027 Words of the Champions* spelling bee list (One Bee, Two Bee and Three Bee, about 4,000 words).
 

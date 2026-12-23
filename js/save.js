@@ -1,6 +1,7 @@
 /* Saved game, player stats and word picking */
 (function () {
-  const KEY = 'wordwood.v1';
+  // Wordwood Wizards 2 keeps its own save; the first time it runs it copies the original game's save (which stays untouched as a backup)
+  const KEY = 'wordwood2.v1', OLD_KEY = 'wordwood.v1';
   const WORDS = window.WORD_DATA.map(r => ({ w: r[0], l: r[1], p: r[2] || '', alt: r[3] || [] }));
   const BY = Object.create(null); WORDS.forEach(o => { BY[o.w] = o; });
   const POS = { a: 'adjective', n: 'noun', np: 'plural noun', v: 'verb', r: 'adverb' };
@@ -8,22 +9,36 @@
   const DEFAULT_SETTINGS = { levels: [1, 2, 3], input: 'keyboard', peekFirst: true, showSecs: 2.5, sv: 2, tricky: true, useRatings: true, voice: '', rate: .85, music: 55, sfx: true };
   function fresh() {
     return {
-      v: 1, created: false, name: '', look: { skin: Data.SKINS[1], hair: 'short', hairColor: Data.HAIRS[1], hat: 'pointy', robe: 'violet', wand: 'twig' },
+      v: 2, created: false, name: '', look: { skin: Data.SKINS[1], hair: 'short', hairColor: Data.HAIRS[1], hat: 'pointy', robe: 'violet', wand: 'twig' },
       level: 1, xp: 0, hp: 102, gold: 20,
       owned: { hats: ['pointy'], robes: ['violet'], wands: ['twig'] }, potions: { small: 2, big: 0 },
       pets: [], activePet: 0, zones: {}, unlocked: 0,
-      words: {}, stats: { spelled: 0, correct: 0, battles: 0, wins: 0, perfect: 0 }, recent: [],
+      words: {}, stats: { spelled: 0, correct: 0, battles: 0, wins: 0, perfect: 0, maxCombo: 0, chests: 0, questsDone: 0, evos: 0, megas: 0 }, recent: [],
+      quests: null, badges: {}, arena: { best: 0, plays: 0 }, welcome2: 0, migrated: false,
       settings: Object.assign({}, DEFAULT_SETTINGS)
     };
+  }
+  // fill in anything a save from an older version is missing
+  function upgrade(s, fromOld) {
+    const f = fresh(), st = Object.assign({}, DEFAULT_SETTINGS, s.settings || {});
+    if (((s.settings || {}).sv || 1) < 2) { st.peekFirst = true; st.showSecs = 2.5; st.sv = 2; } // show-the-word-first became the default
+    const out = Object.assign(f, s, { v: 2, settings: st, stats: Object.assign(f.stats, s.stats || {}), arena: Object.assign(f.arena, s.arena || {}), badges: s.badges || {} });
+    out.pets = (out.pets || []).map(p => Object.assign({ lvl: 1, xp: 0 }, p));
+    if (fromOld) { out.migrated = true; out.welcome2 = 0; }
+    return out;
   }
   let S = load();
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (s && s.v === 1) {
-        const f = fresh(), st = Object.assign({}, DEFAULT_SETTINGS, s.settings || {});
-        if (((s.settings || {}).sv || 1) < 2) { st.peekFirst = true; st.showSecs = 2.5; st.sv = 2; } // show-the-word-first became the default
-        return Object.assign(f, s, { settings: st, stats: Object.assign(f.stats, s.stats || {}) });
+      if (s && s.v === 2) return upgrade(s, false);
+    } catch (e) { /* ignore */ }
+    try {
+      const old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null');
+      if (old && old.v === 1 && old.created) {
+        const up = upgrade(old, true);
+        try { localStorage.setItem(KEY, JSON.stringify(up)); } catch (e) { /* full */ }
+        return up;
       }
     } catch (e) { /* ignore */ }
     return fresh();
@@ -44,6 +59,25 @@
   }
   const zone = id => (S.zones[id] = S.zones[id] || { wins: 0, boss: false, chests: [] });
   const pet = () => S.pets[S.activePet] || null;
+
+  /* ---------- pets: levels and evolution ---------- */
+  const petXpNeed = l => 30 + l * 25;
+  const PET_MAX = 15;
+  const evoStage = p => !p ? 0 : p.lvl >= 10 ? 2 : p.lvl >= 5 ? 1 : 0;
+  const petName = p => (['', 'Super ', 'Mega '][evoStage(p)]) + (p.name || Data.CREATURES[p.id].name);
+  const petArt = p => Art.creature(p.id, { evo: evoStage(p) });
+  const petPower = p => (4 + S.level * 1.6) * (1 + ((p && p.lvl) || 1) * .12 - .12); // +12% per pet level
+  function addPetXp(p, n) {
+    if (!p) return { ups: 0, evolved: 0 };
+    const before = evoStage(p); let ups = 0;
+    p.xp = (p.xp || 0) + n; p.lvl = p.lvl || 1;
+    while (p.lvl < PET_MAX && p.xp >= petXpNeed(p.lvl)) { p.xp -= petXpNeed(p.lvl); p.lvl++; ups++; }
+    if (p.lvl >= PET_MAX) p.xp = 0;
+    const after = evoStage(p);
+    if (after > before) { S.stats.evos++; if (after === 2) S.stats.megas++; }
+    save();
+    return { ups, evolved: after > before ? after : 0 };
+  }
 
   /* ---------- Word Check ratings from Super Crazy Fun Spelling Fun Time (same website) ---------- */
   let ratings = null;
@@ -107,11 +141,12 @@
     Object.entries(S.words).forEach(([w, h]) => rows.push([w, BY[w] ? ['', 'One Bee', 'Two Bee', 'Three Bee'][BY[w].l] : '', h.c, h.m, h.t ? new Date(h.t).toLocaleDateString() : '']));
     return rows.map(r => r.map(c => /[",\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : c).join(',')).join('\n');
   }
-  function reset() { localStorage.removeItem(KEY); S = fresh(); }
+  // erasing removes the old game's save too, so it isn't copied back in
+  function reset() { localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY); S = fresh(); }
 
   window.Save = {
     get s() { return S; }, get settings() { return S.settings; },
-    save, reset, xpNeed, maxHp, power, wand, addXp, zone, pet, pick, check, record, tricky, exportCsv, letters, hasLinked,
+    save, reset, xpNeed, maxHp, power, wand, addXp, zone, pet, pick, petXpNeed, PET_MAX, evoStage, petName, petArt, petPower, addPetXp, check, record, tricky, exportCsv, letters, hasLinked,
     WORDS, BY, POS, refreshLinked() { ratings = null; }
   };
 })();

@@ -9,12 +9,12 @@
     const letters = (w, d) => [...w].map((c, i) => `<span style="animation-delay:${(d + i * .06).toFixed(2)}s">${c}</span>`).join('');
     $('#screen-title').innerHTML = `<div class="t-stars"></div>
       <div class="t-wrap">
-        <h1 class="logo"><div class="l1">${letters('Wordwood', 0)}</div><div class="l2">${letters('Wizards', .5)}</div></h1>
-        <p class="tag">A magical spelling adventure</p>
+        <h1 class="logo"><div class="l1">${letters('Wordwood', 0)}</div><div class="l2">${letters('Wizards', .5)}<span class="two">2</span></div></h1>
+        <p class="tag">The spelling adventure continues!</p>
         <div class="t-cast">
-          <div class="tc c1">${Art.creature('sproutle')}</div><div class="tc c2">${Art.creature('bubbit')}</div>
+          <div class="tc c1">${Art.creature('cometpup', { evo: 1 })}</div><div class="tc c2">${Art.creature('bubbit')}</div>
           <div class="tc wiz">${Art.wizard(s.created ? s.look : { hair: 'curly', hairColor: '#6b3e1f', skin: '#d9a273', robe: 'violet' }, 'cast')}</div>
-          <div class="tc c3">${Art.creature('emberkit')}</div><div class="tc c4">${Art.creature('zappuff')}</div>
+          <div class="tc c3">${Art.creature('emberkit')}</div><div class="tc c4">${Art.creature('glimmerjelly', { evo: 1 })}</div>
         </div>
         <div class="t-btns">${s.created ? `<button class="btn big green go">${A('wand')} Continue</button><button class="btn new">New wizard</button>` : `<button class="btn big green go">${A('wand')} Play!</button>`}</div>
         <p class="t-foot">Words from the 2027 Words of the Champions spelling bee list</p>
@@ -24,7 +24,7 @@
     for (let i = 0; i < 40; i++) st.insertAdjacentHTML('beforeend', `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:${-Math.random() * 3}s;transform:scale(${.4 + Math.random()})"></i>`);
     $('#screen-title .go').onclick = () => {
       Sound.audio(); Sound.SFX.tap();
-      if (Save.s.created) UI.wipe(() => MapScreen.show());
+      if (Save.s.created) UI.wipe(() => MapScreen.show()).then(() => { if (Save.s.welcome2 < 2) whatsNew(); });
       else UI.wipe(() => create());
     };
     const n = $('#screen-title .new');
@@ -71,7 +71,7 @@
           const c = Data.CREATURES[starter];
           s.pets = [{ id: starter, name: c.name, el: c.el }]; s.activePet = 0;
           s.owned.robes = Array.from(new Set([...s.owned.robes, L.robe]));
-          s.created = true; s.hp = Save.maxHp(); Save.save();
+          s.created = true; s.welcome2 = 2; s.pets[0].lvl = 1; s.pets[0].xp = 0; s.hp = Save.maxHp(); Save.save();
           await intro();
           UI.wipe(() => MapScreen.show());
         };
@@ -86,7 +86,9 @@
       'Wild Wordlings are causing mischief all over the island. Only a Word Wizard can calm them down!',
       'To cast a spell, listen to the words and <b>spell them</b>. More words spelled right means a stronger spell!',
       'Spell <b>every</b> word perfectly to raise a shield and give your pet a double-power move.',
-      'Win 4 battles in a land to open the boss gate. Beat the boss to unlock the next land. Good luck!'
+      'Spell words right in a row to build a <b>combo</b>: the longer your streak, the stronger your spells!',
+      'Win 4 battles in a land to open the boss gate. Beat the boss to unlock the next land.',
+      'Check the <b>quest board</b> every day for rewards, and visit the <b>Spelling Arena</b> in the village. Good luck!'
     ];
     for (let i = 0; i < pages.length; i++) {
       const b = UI.modal(`<div class="dialog"><div class="d-guide">${GUIDE()}</div><div class="d-bubble"><p>${pages[i]}</p>
@@ -107,9 +109,15 @@
         <button class="vg shop">${A('bag')}<b>Shop</b><small>Hats, robes, wands</small></button>
         <button class="vg ward">${A('shirt')}<b>Wardrobe</b><small>Change your look</small></button>
         <button class="vg pets">${A('paw')}<b>Pet Den</b><small>${s.pets.length} pet${s.pets.length === 1 ? '' : 's'}</small></button>
+        <button class="vg arena new2">${A('trophy')}<b>Spelling Arena</b><small>Best: ${s.arena.best} words</small></button>
+        <button class="vg quests new2">${A('scroll')}<b>Quest Board</b><small>${Progress.Quests.claimable() ? 'Rewards waiting!' : 'Daily quests'}</small></button>
+        <button class="vg trophies new2">${A('medal')}<b>Trophy Room</b><small>${Progress.Badges.count()} of ${Progress.Badges.LIST.length} badges</small></button>
         <button class="vg book">${A('book')}<b>Spellbook</b><small>Practice words</small></button>
         <button class="vg settings">${A('gear')}<b>Settings</b><small>Word lists & sound</small></button>
       </div></div>`, { cls: 'wide' });
+    b.querySelector('.arena').onclick = () => arena();
+    b.querySelector('.quests').onclick = () => quests();
+    b.querySelector('.trophies').onclick = () => trophies();
     b.querySelector('.fountain').onclick = () => {
       if (Save.s.hp >= Save.maxHp()) return UI.toast('Your HP is already full!', 'heart');
       Save.s.hp = Save.maxHp(); Save.save(); Sound.SFX.heal(); UI.HUD.render();
@@ -175,12 +183,16 @@
   function pets() {
     const s = Save.s, active = Save.pet();
     const b = UI.modal(`<div class="pets"><div class="m-head"><h2>${A('paw')} Pet Den</h2><span class="sub">${s.pets.length} of ${Object.keys(Data.CREATURES).length} Wordlings befriended</span></div>
-      ${active ? `<div class="pd-active"><div class="pa">${Art.creature(active.id)}</div><div><b>${esc(active.name)}</b> is your battle buddy<br><span class="elb el-${active.el}">${A(active.el)} ${Data.ELEMENTS[active.el].name}</span><p>${Data.CREATURES[active.id].desc}</p></div></div>` : ''}
+      ${active ? `<div class="pd-active"><div class="pa">${Save.petArt(active)}</div><div class="pd-info"><b>${esc(Save.petName(active))}</b> is your battle buddy<br>
+        <span class="elb el-${active.el}">${A(active.el)} ${Data.ELEMENTS[active.el].name}</span> <span class="lvl">Lv ${active.lvl}</span>
+        <div class="bar xp"><i style="width:${active.lvl >= Save.PET_MAX ? 100 : active.xp / Save.petXpNeed(active.lvl) * 100}%"></i></div>
+        <small>${active.lvl >= Save.PET_MAX ? 'Max level!' : `${active.xp} / ${Save.petXpNeed(active.lvl)} XP · ${active.lvl < 5 ? `evolves at level 5` : active.lvl < 10 ? 'Mega evolution at level 10' : 'Fully evolved!'}`}</small>
+        <p>${Data.CREATURES[active.id].desc}</p></div></div>` : ''}
       <div class="pd-grid">${Object.keys(Data.CREATURES).map(id => {
         const idx = s.pets.findIndex(p => p.id === id), c = Data.CREATURES[id];
-        return idx >= 0 ? `<button class="pd ${s.activePet === idx ? 'on' : ''}" data-i="${idx}">${Art.creature(id)}<b>${c.name}</b><span class="elb el-${c.el}">${A(c.el)}</span></button>`
+        return idx >= 0 ? `<button class="pd ${s.activePet === idx ? 'on' : ''}" data-i="${idx}">${Save.petArt(s.pets[idx])}<b>${esc(Save.petName(s.pets[idx]))}</b><span class="elb el-${c.el}">${A(c.el)}</span><span class="pd-lv">Lv ${s.pets[idx].lvl}</span></button>`
           : `<div class="pd unknown">${Art.creature(id)}<b>???</b></div>`;
-      }).join('')}</div><p class="sub">Win a battle against a new Wordling, then spell 3 words to befriend it.</p></div>`, { cls: 'wide' });
+      }).join('')}</div><p class="sub">Win a battle against a new Wordling, then spell 3 words to befriend it. Your battle buddy earns XP every time you win, and evolves at levels 5 and 10.</p></div>`, { cls: 'wide' });
     b.querySelectorAll('.pd[data-i]').forEach(x => x.onclick = () => { s.activePet = +x.dataset.i; Save.save(); Sound.SFX.befriend(); UI.HUD.render(); pets(); });
   }
 
@@ -242,5 +254,85 @@
     };
   }
 
-  window.Screens = { title, create, village, shop, wardrobe, pets, spellbook, settings };
+  /* ---------------- Wordwood Wizards 2: quests, trophies, arena, what's new ---------------- */
+  function quests() {
+    const Q = Progress.Quests, list = Q.list(), s = Save.s;
+    const allClaimed = list.every(q => q.claimed);
+    const b = UI.modal(`<div class="quests"><div class="m-head"><h2>${A('scroll')} Daily Quests</h2><span class="sub">New quests every day</span></div>
+      <div class="q-list">${list.map((q, i) => `<div class="q ${q.done ? 'done' : ''} ${q.claimed ? 'claimed' : ''}"><span class="qi">${A(Q.TYPES[q.t].icon)}</span>
+        <div class="qt"><b>${Q.TYPES[q.t].text(q.goal)}</b><div class="bar xp"><i style="width:${q.prog / q.goal * 100}%"></i></div><small>${q.prog} / ${q.goal}</small></div>
+        <div class="qr"><span>${A('coin')} ${q.gold}</span><span>${A('bolt')} ${q.xp}</span></div>
+        ${q.claimed ? `<span class="q-ok">${A('check')}</span>` : `<button class="btn ${q.done ? 'green' : ''} claim" data-i="${i}" ${q.done ? '' : 'disabled'}>Claim</button>`}</div>`).join('')}</div>
+      <div class="q-bonus ${allClaimed && !s.quests.bonus ? 'ready' : ''}">${A('chest')}<div><b>Daily bonus chest</b><small>Finish all 3 quests for 100 gold and a Golden Potion</small></div>
+        ${s.quests.bonus ? `<span class="q-ok">${A('check')}</span>` : `<button class="btn ${allClaimed ? 'green' : ''} bonus" ${allClaimed ? '' : 'disabled'}>Open</button>`}</div></div>`, { cls: 'wide' });
+    b.querySelectorAll('.claim').forEach(x => x.onclick = () => {
+      const r = Q.claim(+x.dataset.i); if (!r) return;
+      Sound.SFX.coin(); UI.HUD.render();
+      const c = UI.center(x); UI.burst(c.x, c.y, ['#ffd93b', '#fff'], 16, { art: ['coin', 'sparkle'], size: 24, dist: 100 });
+      if (r.ups) { Sound.SFX.levelUp(); UI.toast(`Level up! You're now level ${s.level}!`, 'star'); }
+      quests();
+    });
+    const bb = b.querySelector('.bonus');
+    if (bb) bb.onclick = () => { const r = Q.claimBonus(); if (!r) return; Sound.SFX.chest(); UI.confetti(80); UI.HUD.render(); UI.toast('Bonus chest: +100 gold and a Golden Potion!', 'chest'); quests(); };
+  }
+
+  function trophies() {
+    const s = Save.s, L = Progress.Badges.LIST;
+    UI.modal(`<div class="trophies"><div class="m-head"><h2>${A('medal')} Trophy Room</h2><span class="sub">${Progress.Badges.count()} of ${L.length} badges earned</span></div>
+      <div class="t-grid">${L.map(bd => { const got = s.badges[bd.id]; return `<div class="badge ${got ? 'got' : ''}"><div class="bm">${A('medal')}<span class="bi">${A(bd.icon)}</span></div>
+        <b>${esc(bd.name)}</b><small>${esc(bd.desc)}</small>${got ? `<em>${new Date(got).toLocaleDateString()}</em>` : ''}</div>`; }).join('')}</div></div>`, { cls: 'wide' });
+  }
+
+  async function arena() {
+    const s = Save.s;
+    const b = UI.modal(`<div class="befriend arena-intro"><div class="bf-art">${A('trophy')}</div><h2>Spelling Arena</h2>
+      <p>Spell as many words as you can! You have <b>3 hearts</b>, and a miss costs one. Words get harder as your score climbs.</p>
+      <p>Earn <b>3 gold</b> for every word, plus a bonus for a new best score.</p>
+      <p class="a-best">${A('star')} Best score: <b>${s.arena.best}</b></p>
+      <div class="row center"><button class="btn big green go">${A('swords')} Start!</button><button class="btn no">Not now</button></div></div>`, { cls: 'small' });
+    const go = await new Promise(r => { b.querySelector('.go').onclick = () => r(true); b.querySelector('.no').onclick = () => r(false); });
+    UI.close();
+    if (!go) return;
+    Sound.Music.play('battle');
+    const res = await Spell.run([], { endless: true, hearts: 3, title: 'Spelling Arena', icon: 'trophy', next: score => Save.pick(1, Math.min(8, Math.floor(score / 3)))[0] });
+    const best = res.score > s.arena.best;
+    const gold = res.score * 3 + (best ? 25 : 0);
+    s.arena.plays++; if (best) s.arena.best = res.score;
+    s.gold += gold; Save.save();
+    Progress.Quests.track('arena', 1); Progress.Badges.check();
+    UI.HUD.render();
+    Sound.Music.play('village');
+    const b2 = UI.modal(`<div class="befriend"><div class="bf-art">${A(best ? 'trophy' : 'star')}</div><h2>${best ? 'New best score!' : 'Nice spelling!'}</h2>
+      <p>You spelled <b>${res.score}</b> word${res.score === 1 ? '' : 's'} in a row before running out of hearts.</p>
+      <p>${A('coin')} +${gold} gold</p><div class="row center"><button class="btn big green again">Play again</button><button class="btn done">Done</button></div></div>`, { cls: 'small' });
+    b2.querySelector('.again').onclick = () => arena();
+    b2.querySelector('.done').onclick = () => UI.close();
+  }
+
+  // shown once to players coming from the original game (and to anyone who hasn't seen it)
+  function whatsNew() {
+    const s = Save.s;
+    let gift = false;
+    if (s.migrated && !s.gift2) { s.gift2 = true; s.gold += 100; s.potions.big++; gift = true; }
+    const earned = Progress.Badges.check(true);
+    s.welcome2 = 2; Save.save(); UI.HUD.render();
+    const items = [
+      ['fire', 'Combo streaks', 'Spell words right in a row to power up your spells, up to 1.6× damage!'],
+      ['paw', 'Pets level up', 'Your battle buddy earns XP and evolves into Super and Mega forms.'],
+      ['scroll', 'Daily quests', 'Three new quests every day, plus a bonus chest for finishing them all.'],
+      ['medal', 'Trophy Room', `${Progress.Badges.LIST.length} badges to collect.`],
+      ['trophy', 'Spelling Arena', 'How many words can you spell before your hearts run out?'],
+      ['star', 'Map stars and daily chests', 'Earn 3 stars in every land. Treasure chests refill every day.']
+    ];
+    const b = UI.modal(`<div class="whatsnew"><div class="wn-head"><div class="wn-logo">Wordwood Wizards <span class="two">2</span></div>
+      <h2>${s.migrated ? `Welcome back, ${esc(s.name)}!` : 'Welcome to Wordwood Wizards 2!'}</h2></div>
+      ${s.migrated ? `<div class="wn-carry">${A('check')}<div><b>Your adventure came with you:</b> level ${s.level}, ${s.pets.length} pet${s.pets.length === 1 ? '' : 's'}, ${s.gold} gold, and every word you've practiced.${earned.length ? ` You've already earned <b>${earned.length} badge${earned.length === 1 ? '' : 's'}</b>!` : ''}</div></div>` : ''}
+      <div class="wn-grid">${items.map(([ic, t, d]) => `<div class="wn">${A(ic)}<div><b>${t}</b><small>${d}</small></div></div>`).join('')}</div>
+      ${gift ? `<div class="wn-gift">${A('chest')} Welcome gift: <b>100 gold</b> and a <b>Golden Potion</b>!</div>` : ''}
+      <button class="btn big green ok">Let's play!</button></div>`, { noClose: true, cls: 'wide' });
+    Sound.SFX.levelUp(); UI.confetti(90);
+    b.querySelector('.ok').onclick = () => { UI.close(); Progress.Quests.badge(); };
+  }
+
+  window.Screens = { title, create, village, shop, wardrobe, pets, spellbook, settings, quests, trophies, arena, whatsNew };
 })();

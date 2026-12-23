@@ -110,7 +110,8 @@
       $('#hud-xp').style.setProperty('--p', s.xp / Save.xpNeed(s.level));
       $('#hud-gold').textContent = s.gold;
       const p = Save.pet();
-      $('#hud-pet').innerHTML = p ? Art.creature(p.id) : A('paw');
+      $('#hud-pet').innerHTML = p ? Save.petArt(p) : A('paw');
+      if (window.Progress) Progress.Quests.badge();
     }
   };
 

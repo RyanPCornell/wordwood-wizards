@@ -353,7 +353,14 @@
     const f = C[id]; if (!f) return '';
     const pal = (opts.boss && BOSS_PAL[opts.boss]) || PAL[id];
     let s = f(pal);
-    const acc = opts.acc || (opts.boss && BOSS_ACC[opts.boss]);
+    // evolved pets: a glowing aura and sparkles (Super), plus a crown and more sparkle (Mega)
+    const evo = opts.evo || 0;
+    if (evo) {
+      const ec = { fire: '#ff9f1c', water: '#5ab8ff', leaf: '#7cf08f', storm: '#c78bff' }[(Data.CREATURES[id] || {}).el] || '#ffd93b';
+      s = `<circle cx="50" cy="56" r="${evo > 1 ? 52 : 46}" fill="${glow(ec, evo > 1 ? .75 : .55)}" stroke="none"/>` + s +
+        [[10, 18, 7], [90, 22, 6], [88, 80, 5], [12, 76, 5]].slice(0, evo > 1 ? 4 : 2).map(([x, y, r]) => `<path d="${starPath(x, y, r, r * .42, 4, -90)}" fill="#fff6a8" stroke-width="2"/>`).join('');
+    }
+    const acc = opts.acc || (opts.boss && BOSS_ACC[opts.boss]) || (evo > 1 ? 'crown' : '');
     if (acc && ACC[acc]) { const [x, y, sc] = HEAD[id]; s += `<g transform="translate(${x} ${y}) scale(${sc}) rotate(-6)">${ACC[acc]()}</g>`; }
     if (opts.boss === 'Old Stormbeak') s += `<path d="M42 62 q8 22 8 30 q0 -8 8 -30 q-8 6 -16 0z" fill="#fff" stroke-width="2.6"/>`;
     if (opts.boss === 'Baron Bramble') s += `<circle cx="61" cy="64" r="8" fill="none" stroke="#ffd93b" stroke-width="2.8"/><path d="M68 68 q6 8 2 16" fill="none" stroke="#ffd93b" stroke-width="1.8"/>`;
@@ -403,6 +410,10 @@
     note: ['0 0 100 100', () => `<path d="M38 74 V22 L84 12 V62" fill="none" stroke-width="7"/><ellipse cx="28" cy="76" rx="14" ry="11" fill="${rg('#ff7eb6')}"/><ellipse cx="74" cy="64" rx="14" ry="11" fill="${rg('#ff7eb6')}"/>`],
     back: ['0 0 100 100', () => ol('M60 18 L28 50 L60 82', '#fff', 10)],
     swords: ['0 0 100 100', () => ol('M18 18 L78 78', '#e6eef7', 7) + ol('M82 18 L22 78', '#e6eef7', 7) + `<path d="M64 74 l12 -12 M24 62 l12 12" stroke-width="8"/>`],
+    scroll: ['0 0 100 100', () => `<path d="M24 14 h52 q10 0 10 10 v52 q0 10 -10 10 h-46" fill="${lg('#fff3d0')}"/><path d="M24 14 q-12 0 -12 12 q0 8 10 8 h8 v42 q0 10 -10 10 q-10 0 -10 -10" fill="${lg('#ffe3a3')}"/>` +
+      `<path d="M38 34 h34 M38 48 h34 M38 62 h22" stroke="#c98a4a" stroke-width="4"/><circle cx="72" cy="70" r="10" fill="${rg('#ff4d6d')}" stroke-width="3"/>`],
+    medal: ['0 0 100 100', () => `<path d="M30 6 L44 44 L56 44 L70 6 Z" fill="${lg('#4da3ff')}"/><path d="M42 6 L50 30 L58 6" fill="none" stroke="#fff" stroke-width="3.5" stroke-opacity=".7"/>` +
+      `<circle cx="50" cy="64" r="30" fill="${rg('#ffd93b')}"/><circle cx="50" cy="64" r="21" fill="none" stroke="#e0a800" stroke-width="4"/><path d="${starPath(50, 65, 12, 5)}" fill="${lg('#fff3a6')}" stroke="#c98a00" stroke-width="3"/>`],
     shield: ['0 0 100 100', () => `<path d="M50 6 L86 20 Q86 66 50 94 Q14 66 14 20 Z" fill="${lg('#4da3ff')}"/><path d="M50 18 L74 28 Q74 60 50 80 Z" fill="#fff" stroke="none" opacity=".35"/>`],
 
     /* ----- scenery (anchored at bottom centre) ----- */

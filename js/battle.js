@@ -31,16 +31,18 @@
           <div class="sky"></div><div class="far">${farDecor(z)}</div><div class="ground"></div>
           <div class="plat pl-me"></div><div class="plat pl-foe"></div>
           <div class="fighter wiz">${Art.wizard(Save.s.look)}</div>
-          ${pet ? `<div class="fighter pet">${Art.creature(pet.id)}</div>` : ''}
+          ${pet ? `<div class="fighter pet">${Save.petArt(pet)}</div>` : ''}
           <div class="fighter foe ${boss ? 'boss' : ''}">${Art.creature(cid, boss ? { boss: z.boss.name } : {})}</div>
         </div>
         <div class="bcard me"><div class="bc-name">${esc(Save.s.name)} <span>Lv ${Save.s.level}</span></div><div class="bar hp"><i></i></div><div class="bc-num"></div>
-          ${pet ? `<div class="bc-pet">${Art.creature(pet.id)} ${esc(pet.name)} <span class="elb el-${pet.el}">${A(pet.el)}</span></div>` : ''}<div class="bc-shield">${A('shield')} Shield up!</div></div>
+          ${pet ? `<div class="bc-pet">${Save.petArt(pet)} ${esc(Save.petName(pet))} <span>Lv ${pet.lvl || 1}</span> <span class="elb el-${pet.el}">${A(pet.el)}</span></div>` : ''}<div class="bc-shield">${A('shield')} Shield up!</div>
+          <div class="bc-combo ${Progress.Combo.value ? 'on' : ''}">${A('fire')} Combo <b>${Progress.Combo.value}</b> <small>x${Progress.Combo.mult().toFixed(2)} power</small></div></div>
         <div class="bcard foe"><div class="bc-name">${esc(foe.name)} <span>Lv ${lvl}</span> <span class="elb el-${foe.el}">${A(foe.el)}</span></div>${foe.title ? `<div class="bc-title">${esc(foe.title)}</div>` : ''}<div class="bar hp"><i></i></div><div class="bc-num"></div></div>
         <div class="bmsg"></div>
         <div class="bpanel"></div>`;
       UI.screen('battle');
       Sound.Music.play(boss ? 'boss' : 'battle');
+      document.addEventListener('combo', comboCard);
       updateBars(true);
       root.querySelector('.arena').classList.add('waiting');
       await wait(opt.delay || 0);
@@ -56,6 +58,12 @@
       if (B.turn === 0 && !Save.s.stats.wins) await say(`Tip: ${E[weakTo(foe.el)].name} spells are super strong against ${E[foe.el].name} creatures!`, 2200);
       menu();
     });
+  }
+  function comboCard(e) {
+    const c = root && root.querySelector('.bc-combo'); if (!c) return;
+    const n = e.detail;
+    c.querySelector('b').textContent = n; c.querySelector('small').textContent = `x${Progress.Combo.mult().toFixed(2)} power`;
+    c.classList.toggle('on', n > 0); c.classList.toggle('hot', n >= 5);
   }
   const weakTo = el => Object.keys(E).find(k => E[k].beats === el);
 
@@ -160,8 +168,9 @@
       return foeTurn();
     }
     const m = mult(el, B.foe.el);
-    let dmg = Save.power() * tier.mult * res.frac * m * rnd(.9, 1.1);
-    if (res.perfect) dmg *= 1.15;
+    const cm = Progress.Combo.mult();
+    let dmg = Save.power() * tier.mult * res.frac * m * cm * rnd(.9, 1.1);
+    if (res.perfect) { dmg *= 1.15; Save.s.stats.perfect++; Progress.Quests.track('perfect', 1); Progress.Badges.check(); }
     dmg = Math.max(1, Math.round(dmg));
     await castAnim(el, ti);
     B.foe.hp -= dmg;
@@ -169,6 +178,7 @@
     updateBars();
     await wait(700);
     if (m > 1) await say("It's super effective!", 900); else if (m < 1) await say("It's not very effective…", 900);
+    if (cm >= 1.3) await say(`Combo x${cm.toFixed(2)}! Your streak powered up the spell!`, 1000);
     if (B.foe.hp <= 0) return victory();
     if (res.perfect) { B.shield = true; Sound.SFX.shield(); updateBars(); await say('Perfect spelling! Your shield is up!', 1100); }
     if (B.pet) {
@@ -257,7 +267,7 @@
   async function petAttack(perfect) {
     const pe = root.querySelector('.pet'); if (!pe) return;
     const pel = Data.CREATURES[B.pet.id].el, m = mult(pel, B.foe.el);
-    const dmg = Math.max(1, Math.round((4 + Save.s.level * 1.6) * m * (perfect ? 2 : 1) * rnd(.85, 1.15)));
+    const dmg = Math.max(1, Math.round(Save.petPower(B.pet) * m * (perfect ? 2 : 1) * rnd(.85, 1.15)));
     pe.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-40px) rotate(-10deg)' }, { transform: 'translateY(0)' }], { duration: 420 });
     await wait(200);
     const r = pe.getBoundingClientRect();
@@ -267,7 +277,7 @@
     hitFoe(dmg, m, pel);
     updateBars();
     await wait(650);
-    await say(`${B.pet.name} helps out${perfect ? ' with a double-power move' : ''}!`, 900);
+    await say(`${Save.petName(B.pet)} helps out${perfect ? ' with a double-power move' : ''}!`, 900);
   }
 
   async function foeTurn() {
@@ -330,13 +340,18 @@
     else zs.wins++;
     const before = s.level;
     const ups = Save.addXp(xp);
+    const pet = B.pet, petXp = pet ? Math.round((10 + f.lvl * 3) * (f.boss ? 2 : 1)) : 0;
+    const pr = pet ? Save.addPetXp(pet, petXp) : { ups: 0, evolved: 0 };
     Save.save();
+    Progress.Quests.track('win', 1);
     const last = f.boss && B.zoneIdx === Data.ZONES.length - 1;
     const body = UI.modal(`<div class="victory">
       <div class="v-burst"></div><h1>${f.boss ? 'Boss defeated!' : 'Victory!'}</h1>
       <div class="v-foe">${Art.creature(f.id, f.boss ? { boss: f.name } : {})}</div>
       <div class="v-rewards"><div>${A('bolt')} <b>+${xp}</b> XP</div><div>${A('coin')} <b>+${gold}</b> gold</div></div>
       <div class="v-xp"><div class="bar xp"><i style="width:${s.xp / Save.xpNeed(s.level) * 100}%"></i></div><small>Level ${s.level}: ${s.xp} / ${Save.xpNeed(s.level)} XP</small></div>
+      ${pet ? `<div class="v-pet">${pr.evolved ? Art.creature(pet.id, { evo: pr.evolved - 1 }) : Save.petArt(pet)}<div><b>${esc(pr.evolved ? (['', 'Super '][pr.evolved - 1] || '') + pet.name : Save.petName(pet))}</b> +${petXp} XP${pr.ups ? ` · <em>grew to level ${pet.lvl}!</em>` : ` · Lv ${pet.lvl}`}
+        <div class="bar xp"><i style="width:${pet.lvl >= Save.PET_MAX ? 100 : pet.xp / Save.petXpNeed(pet.lvl) * 100}%"></i></div></div></div>` : ''}
       ${ups ? `<div class="v-level">${A('star')} LEVEL UP! You're now level ${s.level}! ${levelPerks(before, s.level)}</div>` : ''}
       ${f.boss ? `<div class="v-level boss">${A('crown')} ${last ? 'You saved Wordwood! You are a true Word Wizard!' : `A new land is open: <b>${Data.ZONES[B.zoneIdx + 1].name}</b>!`}</div>` : ''}
       <button class="btn big green v-ok">Continue</button></div>`, { noClose: true, cls: 'victory-panel' });
@@ -344,12 +359,31 @@
     if (f.boss) UI.confetti(140);
     await new Promise(r => body.querySelector('.v-ok').onclick = r);
     UI.close();
+    if (pr.evolved) await evolve(pet, pr.evolved);
+    Progress.Badges.check();
     if (!f.boss && !s.pets.some(p => p.id === f.id)) await befriend(f);
     finish('win');
   }
   function levelPerks(a, b) {
     const t = Data.TIERS.find(t => t.lvl > a && t.lvl <= b);
     return t ? `<br><small>New power unlocked: ${t.words}-word spells!</small>` : '<br><small>More HP and spell power!</small>';
+  }
+
+  // a pet reached level 5 (Super) or 10 (Mega)
+  async function evolve(pet, stage) {
+    const before = Art.creature(pet.id, { evo: stage - 1 });
+    const body = UI.modal(`<div class="befriend evolve"><h2>What's happening?!</h2><div class="bf-art evo-art">${before}</div><p class="evo-msg">${esc(pet.name)} is glowing…</p></div>`, { noClose: true, cls: 'evo-panel' });
+    Sound.SFX.swirl();
+    const art = body.querySelector('.evo-art');
+    art.classList.add('evolving');
+    await wait(1800);
+    art.innerHTML = Save.petArt(pet);
+    art.classList.remove('evolving'); art.classList.add('evolved');
+    Sound.SFX.levelUp(); UI.confetti(120);
+    body.querySelector('h2').textContent = `${Save.petName(pet)}!`;
+    body.querySelector('.evo-msg').innerHTML = `${esc(pet.name)} evolved into <b>${esc(Save.petName(pet))}</b>! Its attacks are stronger than ever.<br><button class="btn big green ok">Amazing!</button>`;
+    await new Promise(r => body.querySelector('.ok').onclick = r);
+    UI.close();
   }
 
   async function befriend(f) {
@@ -363,7 +397,8 @@
     const res = await Spell.run(Save.pick(3, B.zoneIdx), { title: `Befriend ${c.name}`, icon: 'heart' });
     const ok = res.results.filter(r => r.ok).length >= 2;
     if (ok) {
-      Save.s.pets.push({ id: f.id, name: c.name, el: c.el });
+      Save.s.pets.push({ id: f.id, name: c.name, el: c.el, lvl: 1, xp: 0 });
+      Progress.Quests.track('befriend', 1); Progress.Badges.check();
       if (Save.s.pets.length === 1) Save.s.activePet = 0;
       Save.save();
       Sound.SFX.befriend(); UI.confetti(70);
@@ -392,6 +427,7 @@
   }
 
   function finish(result) {
+    document.removeEventListener('combo', comboCard);
     const r = B.resolve; B = null;
     Sound.Speech.stop();
     r(result);
